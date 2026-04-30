@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Local Codex plugin for collecting Ahrefs audit data with Playwright into screenshots, scraped JSON, raw exports, and SQLite.",
   "author": {
-    "name": "Dell Local Codex Workspace"
+    "name": "Ahrefs Data Puller Maintainers"
   },
   "license": "UNLICENSED",
   "keywords": [
@@ -18,7 +18,7 @@
     "displayName": "Ahrefs Data Puller",
     "shortDescription": "Collect Ahrefs audit data",
     "longDescription": "Collect one-client Ahrefs Site Explorer, Site Audit, Rank Tracker, and GSC data using the local Playwright workflow. The plugin guides Codex through regular Chrome/CDP authentication, URL discovery, screenshots, visible-table scraping, export downloads, CSV reconciliation, and SQLite output for custom reporting dashboards.",
-    "developerName": "Dell Local Codex Workspace",
+    "developerName": "Ahrefs Data Puller Maintainers",
     "category": "Productivity",
     "capabilities": [
       "Interactive",

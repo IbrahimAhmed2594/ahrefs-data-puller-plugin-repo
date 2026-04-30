@@ -1,0 +1,28 @@
+{
+  "name": "ahrefs-data-puller",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "login": "node --import tsx src/login.ts",
+    "start-chrome-debug": "node --import tsx src/start-chrome-debug.ts",
+    "collect": "node --import tsx src/collect.ts",
+    "capture-url": "node --import tsx src/capture-url.ts",
+    "capture-current-url": "node --import tsx src/capture-current-url.ts",
+    "discover-nav": "node --import tsx src/discover-nav.ts",
+    "fill-discovered-urls": "node --import tsx src/fill-discovered-urls.ts",
+    "reconcile-exports": "node --import tsx src/reconcile-exports.ts",
+    "export-visible": "node --import tsx src/export-visible.ts",
+    "list-routes": "node --import tsx src/list-routes.ts",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@playwright/test": "^1.52.0",
+    "sql.js": "^1.14.1",
+    "tsx": "^4.19.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.3",
+    "typescript": "^5.8.3"
+  }
+}

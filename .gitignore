@@ -1,0 +1,9 @@
+node_modules/
+automation/node_modules/
+automation/.auth/
+automation/data/
+automation/config/urls.json
+playwright-report/
+test-results/
+*.log
+.DS_Store

@@ -1,11 +1,17 @@
 # Ahrefs Data Puller Workflow
 
-## Output Layout
+## Paths
+
+The installer copies the bundled automation to:
+
+```bash
+${AHREFS_DATA_PULLER_HOME:-$HOME/ahrefs-data-puller}
+```
 
 Each client run writes to:
 
 ```text
-C:\Users\Dell\ahrefs-data-puller\data\<domain>\
+<automation-dir>/data/<domain>/
 ```
 
 Key files and folders:
@@ -19,86 +25,54 @@ Key files and folders:
 - `scraped/<section>/<route-id>.json`: visible tables, grids, and sampled page text
 - `exports/<section>/<route-id>/`: raw CSV/XLSX/ZIP exports plus targeted export summaries
 
-## Project Commands
-
-Run from `/mnt/c/Users/Dell/ahrefs-data-puller` or `C:\Users\Dell\ahrefs-data-puller`.
-
-```bash
-npm run check
-node --import tsx src/list-routes.ts
-node --import tsx src/fill-discovered-urls.ts --domain <domain>
-node --import tsx src/reconcile-exports.ts --domain <domain>
-```
-
-Run CDP/browser commands through Windows PowerShell:
-
-```bash
-powershell.exe -NoProfile -Command "Set-Location 'C:\Users\Dell\ahrefs-data-puller'; npm run start-chrome-debug"
-powershell.exe -NoProfile -Command "Set-Location 'C:\Users\Dell\ahrefs-data-puller'; node --import tsx src/capture-current-url.ts --id site-explorer-overview --cdp-url http://127.0.0.1:9222"
-powershell.exe -NoProfile -Command "Set-Location 'C:\Users\Dell\ahrefs-data-puller'; node --import tsx src/discover-nav.ts --domain <domain> --cdp-url http://127.0.0.1:9222"
-powershell.exe -NoProfile -Command "Set-Location 'C:\Users\Dell\ahrefs-data-puller'; node --import tsx src/collect.ts --domain <domain> --cdp-url http://127.0.0.1:9222"
-powershell.exe -NoProfile -Command "Set-Location 'C:\Users\Dell\ahrefs-data-puller'; node --import tsx src/export-visible.ts --domain <domain> --cdp-url http://127.0.0.1:9222 --only site-audit-bulk-export,site-audit-overview,site-audit-reports,site-explorer-calendar"
-```
-
 ## Normal Run Procedure
 
-1. Check `netstat` for an existing Chrome debug port:
+Run from the automation directory:
 
 ```bash
-powershell.exe -NoProfile -Command "netstat -ano | Select-String ':9222'"
+export AHREFS_DATA_PULLER_HOME="${AHREFS_DATA_PULLER_HOME:-$HOME/ahrefs-data-puller}"
+cd "$AHREFS_DATA_PULLER_HOME"
+npm run check
 ```
 
-2. If no usable debug Chrome exists, start one:
+If using regular Chrome/CDP, start Chrome:
 
 ```bash
-powershell.exe -NoProfile -Command "Set-Location 'C:\Users\Dell\ahrefs-data-puller'; npm run start-chrome-debug"
+npm run start-chrome-debug
 ```
 
-3. Verify Playwright can attach:
+If Chrome is installed in a custom location, set `CHROME_PATH` or pass `--chrome-path`.
+
+On WSL with Windows Chrome, run the same Node commands from Windows PowerShell in the automation directory. Use `wslpath -w "$AHREFS_DATA_PULLER_HOME"` to convert a WSL path when needed.
+
+Verify Playwright can attach:
 
 ```bash
-powershell.exe -NoProfile -Command "Set-Location 'C:\Users\Dell\ahrefs-data-puller'; node --import tsx -e \"import { chromium } from '@playwright/test'; const browser = await chromium.connectOverCDP('http://127.0.0.1:9222'); console.log('connected', browser.contexts().length); await browser.close();\""
+node --import tsx -e "import { chromium } from '@playwright/test'; const browser = await chromium.connectOverCDP('http://127.0.0.1:9222'); console.log('connected', browser.contexts().length); await browser.close();"
 ```
 
-4. Ask the user to log into Ahrefs and navigate to the target client's Site Explorer Overview page if not already authenticated.
+Ask the user to log into Ahrefs and navigate to the target client's Site Explorer Overview page if not already authenticated.
 
-5. Capture the overview URL, discover navigation, fill URLs, and list missing routes:
+Capture the overview URL, discover navigation, fill URLs, and list missing routes:
 
 ```bash
-powershell.exe -NoProfile -Command "Set-Location 'C:\Users\Dell\ahrefs-data-puller'; node --import tsx src/capture-current-url.ts --id site-explorer-overview --cdp-url http://127.0.0.1:9222"
-powershell.exe -NoProfile -Command "Set-Location 'C:\Users\Dell\ahrefs-data-puller'; node --import tsx src/discover-nav.ts --domain <domain> --cdp-url http://127.0.0.1:9222"
+node --import tsx src/capture-current-url.ts --id site-explorer-overview --cdp-url http://127.0.0.1:9222
+node --import tsx src/discover-nav.ts --domain <domain> --cdp-url http://127.0.0.1:9222
 node --import tsx src/fill-discovered-urls.ts --domain <domain>
 node --import tsx src/list-routes.ts
 ```
 
-6. Run the collector. It resumes from `checkpoints.json` and skips completed routes unless `--force` is passed:
+Run the collector. It resumes from `checkpoints.json` and skips completed routes unless `--force` is passed:
 
 ```bash
-powershell.exe -NoProfile -Command "Set-Location 'C:\Users\Dell\ahrefs-data-puller'; node --import tsx src/collect.ts --domain <domain> --cdp-url http://127.0.0.1:9222"
+node --import tsx src/collect.ts --domain <domain> --cdp-url http://127.0.0.1:9222
 ```
 
-7. Run targeted exports and reconcile:
+Run targeted exports and reconcile:
 
 ```bash
-powershell.exe -NoProfile -Command "Set-Location 'C:\Users\Dell\ahrefs-data-puller'; node --import tsx src/export-visible.ts --domain <domain> --cdp-url http://127.0.0.1:9222 --only site-audit-bulk-export,site-audit-overview,site-audit-reports,site-explorer-calendar"
+node --import tsx src/export-visible.ts --domain <domain> --cdp-url http://127.0.0.1:9222 --only site-audit-bulk-export,site-audit-overview,site-audit-reports,site-explorer-calendar
 node --import tsx src/reconcile-exports.ts --domain <domain>
-```
-
-8. Create or refresh a summary:
-
-```bash
-node - <<'NODE'
-const fs=require('fs'); const path=require('path'); const domain=process.argv[1] || '<domain>'; const root=`data/${domain}`;
-function walk(d){let out=[]; for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name); if(e.isDirectory()) out=out.concat(walk(p)); else out.push(p);} return out;}
-const cp=JSON.parse(fs.readFileSync(path.join(root,'checkpoints.json'),'utf8'));
-const routeStatuses=Object.values(cp.routes).reduce((a,r)=>{a[r.status]=(a[r.status]||0)+1; return a;},{});
-const metadata=walk(root).filter(p=>path.basename(p)==='metadata.json').map(p=>JSON.parse(fs.readFileSync(p,'utf8')));
-const exportStatuses=metadata.reduce((a,m)=>{const s=m.exportResult?.status||'unknown'; a[s]=(a[s]||0)+1; return a;},{});
-const actualExports=walk(path.join(root,'exports')).filter(p=>/\.(csv|xlsx|xls|zip|jsonl)$/i.test(p));
-const summary={domain, generatedAt:new Date().toISOString(), routeStatuses, routeCount:Object.keys(cp.routes).length, metadataCount:metadata.length, scrapedCount:walk(path.join(root,'scraped')).filter(p=>p.endsWith('.json')).length, screenshotCount:walk(path.join(root,'screenshots')).filter(p=>/\.png$/i.test(p)).length, actualExportFileCount:actualExports.length, exportStatuses, sqlitePath:path.resolve(path.join(root,'ahrefs.sqlite')), outputRoot:path.resolve(root)};
-fs.writeFileSync(path.join(root,'collection-summary.json'), JSON.stringify(summary,null,2)+'\n');
-console.log(JSON.stringify(summary,null,2));
-NODE
 ```
 
 ## Verification
@@ -119,8 +93,9 @@ Check SQLite:
 node --input-type=module - <<'NODE'
 import fs from 'node:fs';
 import initSqlJs from 'sql.js';
+const domain = process.env.AHREFS_DOMAIN || '<domain>';
 const SQL=await initSqlJs();
-const db=new SQL.Database(fs.readFileSync('data/<domain>/ahrefs.sqlite'));
+const db=new SQL.Database(fs.readFileSync(`data/${domain}/ahrefs.sqlite`));
 console.log(JSON.stringify(db.exec('select section, count(*) as count from route_collections group by section order by section'), null, 2));
 console.log(JSON.stringify(db.exec(`select json_extract(export_result_json, '$.status') as status, count(*) as count from route_collections group by status`), null, 2));
 db.close();
@@ -129,7 +104,7 @@ NODE
 
 ## Known Ahrefs Behaviors
 
-- Playwright Chrome for Testing may get stuck in Cloudflare verification. Prefer regular installed Chrome via CDP.
+- Playwright Chrome for Testing may get stuck in Cloudflare verification. Prefer regular installed Chrome via CDP for interactive login.
 - Some Ahrefs pages expose export text but require a modal confirmation. Use `export-visible.ts` for the export-heavy pages.
 - Some controls may be disabled because no data exists for that export.
 - `collect.ts` handles screenshots, scraping, metadata, SQLite, checkpoints, and ordinary export detection.
