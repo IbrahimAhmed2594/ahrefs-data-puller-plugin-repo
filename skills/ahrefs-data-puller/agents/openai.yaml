@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ahrefs Data Puller"
+  short_description: "Ahrefs data capture workflow"
+  default_prompt: "Use the Ahrefs Data Puller skill to collect Ahrefs audit data for one client domain into screenshots, scraped JSON, exports, and SQLite."
